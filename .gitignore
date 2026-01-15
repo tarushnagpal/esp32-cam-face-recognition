@@ -1,0 +1,4 @@
+entrance_monitoring/
+venv/
+face_encodings.pkl
+detections.json

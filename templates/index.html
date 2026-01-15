@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🏠 Entrance Monitoring System</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .header {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .header h1 {
+            color: #667eea;
+            margin-bottom: 15px;
+            font-size: 2.5em;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .stat-box {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        .stat-box h3 {
+            font-size: 2em;
+            margin-bottom: 5px;
+        }
+
+        .stat-box p {
+            font-size: 0.9em;
+            opacity: 0.9;
+        }
+
+        .person-card {
+            background: white;
+            padding: 25px;
+            margin-bottom: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            transition: transform 0.3s ease;
+        }
+
+        .person-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .person-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .person-title {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .person-title h2 {
+            color: #333;
+            font-size: 1.8em;
+        }
+
+        .person-stats {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+
+        .stat-badge {
+            background: #f0f0f0;
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-size: 0.9em;
+            font-weight: 600;
+            color: #666;
+        }
+
+        .stat-badge.primary {
+            background: #667eea;
+            color: white;
+        }
+
+        .last-seen {
+            color: #888;
+            font-size: 0.95em;
+            margin-bottom: 20px;
+        }
+
+        .images-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        .image-container {
+            position: relative;
+            overflow: hidden;
+            border-radius: 10px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+        }
+
+        .image-container img {
+            width: 100%;
+            height: 150px;
+            object-fit: cover;
+            display: block;
+            transition: transform 0.3s ease;
+        }
+
+        .image-container:hover img {
+            transform: scale(1.1);
+        }
+
+        .image-time {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: rgba(0,0,0,0.7);
+            color: white;
+            padding: 5px;
+            text-align: center;
+            font-size: 0.85em;
+        }
+
+        .placeholder {
+            background: #f0f0f0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 150px;
+            color: #999;
+            border-radius: 10px;
+        }
+
+        .chart-container {
+            background: #f9f9f9;
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 10px;
+        }
+
+        .chart-controls {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+            justify-content: center;
+        }
+
+        .chart-btn {
+            padding: 8px 20px;
+            border: none;
+            border-radius: 20px;
+            background: #667eea;
+            color: white;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .chart-btn:hover {
+            background: #764ba2;
+            transform: translateY(-2px);
+        }
+
+        .chart-btn.active {
+            background: #764ba2;
+        }
+
+        .merge-btn {
+            padding: 10px 25px;
+            border: none;
+            border-radius: 25px;
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            font-size: 1em;
+        }
+
+        .merge-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(245, 87, 108, 0.4);
+        }
+
+        .merge-controls {
+            margin-top: 20px;
+            padding: 20px;
+            background: #f9f9f9;
+            border-radius: 10px;
+            display: none;
+        }
+
+        .merge-controls.active {
+            display: block;
+        }
+
+        .merge-selector {
+            display: grid;
+            grid-template-columns: 1fr auto 1fr;
+            gap: 20px;
+            align-items: center;
+            margin-top: 15px;
+        }
+
+        .person-select {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .person-option {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .person-option:hover {
+            border-color: #667eea;
+            background: #f0f0ff;
+        }
+
+        .person-option.selected {
+            border-color: #667eea;
+            background: #667eea;
+            color: white;
+        }
+
+        .person-option img {
+            width: 60px;
+            height: 60px;
+            object-fit: cover;
+            border-radius: 5px;
+        }
+
+        .person-option-info {
+            flex: 1;
+        }
+
+        .person-option-info h4 {
+            margin: 0 0 5px 0;
+        }
+
+        .person-option-info p {
+            margin: 0;
+            font-size: 0.85em;
+            opacity: 0.8;
+        }
+
+        .merge-arrow {
+            font-size: 2em;
+            color: #667eea;
+        }
+
+        .merge-execute-btn {
+            margin-top: 20px;
+            padding: 12px 30px;
+            border: none;
+            border-radius: 25px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 1.1em;
+            width: 100%;
+        }
+
+        .merge-execute-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .merge-execute-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        canvas {
+            max-height: 300px;
+        }
+
+        .no-persons {
+            background: white;
+            padding: 50px;
+            border-radius: 15px;
+            text-align: center;
+            color: #999;
+            font-size: 1.2em;
+        }
+
+        @media (max-width: 768px) {
+            .images-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            
+            .person-header {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🏠 Entrance Monitoring System</h1>
+            <div class="stats">
+                <div class="stat-box">
+                    <h3>{{ total_persons }}</h3>
+                    <p>Total Persons</p>
+                </div>
+                <div class="stat-box">
+                    <h3>{{ total_images }}</h3>
+                    <p>Full Images</p>
+                </div>
+                <div class="stat-box">
+                    <h3>{{ model }}</h3>
+                    <p>Detection Model</p>
+                </div>
+                <div class="stat-box">
+                    <h3>{{ tolerance }}</h3>
+                    <p>Tolerance</p>
+                </div>
+            </div>
+            <div style="margin-top: 20px; text-align: center;">
+                <button class="merge-btn" onclick="toggleMergeMode()">🔀 Merge Persons</button>
+            </div>
+        </div>
+
+        <div class="merge-controls" id="mergeControls">
+            <h3>Merge Persons</h3>
+            <p>Select the person to merge FROM (will be deleted) and the person to merge INTO (will keep all data)</p>
+            
+            <div class="merge-selector">
+                <div class="person-select">
+                    <strong>Merge FROM (will be deleted):</strong>
+                    <div id="sourcePersons"></div>
+                </div>
+                
+                <div class="merge-arrow">→</div>
+                
+                <div class="person-select">
+                    <strong>Merge INTO (will keep):</strong>
+                    <div id="targetPersons"></div>
+                </div>
+            </div>
+            
+            <button class="merge-execute-btn" id="mergeExecuteBtn" onclick="executeMerge()" disabled>
+                Merge Persons
+            </button>
+        </div>
+
+        {% if persons %}
+            {% for person in persons %}
+            <div class="person-card">
+                <div class="person-header">
+                    <div class="person-title">
+                        <h2>{{ person.id }}</h2>
+                    </div>
+                    <div class="person-stats">
+                        <span class="stat-badge primary">{{ person.total_detections }} detections</span>
+                        <span class="stat-badge">{{ person.total_images }} images</span>
+                        <span class="stat-badge">{{ person.encodings }} encodings</span>
+                    </div>
+                </div>
+
+                {% if person.last_seen %}
+                <div class="last-seen">
+                    Last seen: {{ person.last_seen.strftime('%Y-%m-%d %H:%M:%S') }}
+                    ({{ ((now - person.last_seen).total_seconds() / 3600) | int }}h {{ (((now - person.last_seen).total_seconds() % 3600) / 60) | int }}m ago)
+                </div>
+                {% endif %}
+
+                <div class="images-grid">
+                    {% for image in person.images %}
+                    <div class="image-container">
+                        <img src="/image/{{ person.id }}/{{ image.filename }}" alt="{{ person.id }}">
+                        <div class="image-time">{{ image.time }}</div>
+                    </div>
+                    {% endfor %}
+                    
+                    {% for i in range(5 - person.images|length) %}
+                    <div class="placeholder">No Image</div>
+                    {% endfor %}
+                </div>
+
+                <div class="chart-container">
+                    <div class="chart-controls">
+                        <button class="chart-btn active" onclick="loadChart('{{ person.id }}', 1, this)">1 Hour</button>
+                        <button class="chart-btn" onclick="loadChart('{{ person.id }}', 6, this)">6 Hours</button>
+                        <button class="chart-btn" onclick="loadChart('{{ person.id }}', 24, this)">24 Hours</button>
+                        <button class="chart-btn" onclick="loadChart('{{ person.id }}', 168, this)">7 Days</button>
+                    </div>
+                    <canvas id="chart-{{ person.id }}"></canvas>
+                </div>
+            </div>
+            {% endfor %}
+        {% else %}
+            <div class="no-persons">
+                <p>No persons detected yet. Waiting for first detection...</p>
+            </div>
+        {% endif %}
+    </div>
+
+    <script>
+        const charts = {};
+        const now = new Date();
+        let selectedSource = null;
+        let selectedTarget = null;
+        let allPersons = [];
+
+        function toggleMergeMode() {
+            const controls = document.getElementById('mergeControls');
+            controls.classList.toggle('active');
+            
+            if (controls.classList.contains('active')) {
+                loadPersonsForMerge();
+            }
+        }
+
+        function loadPersonsForMerge() {
+            fetch('/api/persons')
+                .then(response => response.json())
+                .then(persons => {
+                    allPersons = persons;
+                    renderPersonOptions();
+                });
+        }
+
+        function renderPersonOptions() {
+            const sourceDiv = document.getElementById('sourcePersons');
+            const targetDiv = document.getElementById('targetPersons');
+            
+            sourceDiv.innerHTML = '';
+            targetDiv.innerHTML = '';
+            
+            allPersons.forEach(person => {
+                // Source option
+                const sourceOption = createPersonOption(person, 'source');
+                sourceDiv.appendChild(sourceOption);
+                
+                // Target option
+                const targetOption = createPersonOption(person, 'target');
+                targetDiv.appendChild(targetOption);
+            });
+        }
+
+        function createPersonOption(person, type) {
+            const div = document.createElement('div');
+            div.className = 'person-option';
+            div.dataset.personId = person.id;
+            div.dataset.type = type;
+            
+            const img = document.createElement('img');
+            if (person.sample_image) {
+                img.src = `/image/${person.id}/${person.sample_image}`;
+            } else {
+                img.src = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='60'%3E%3Crect fill='%23ddd' width='60' height='60'/%3E%3C/svg%3E";
+            }
+            
+            const info = document.createElement('div');
+            info.className = 'person-option-info';
+            info.innerHTML = `
+                <h4>${person.id}</h4>
+                <p>${person.image_count} images, ${person.detection_count} detections</p>
+            `;
+            
+            div.appendChild(img);
+            div.appendChild(info);
+            
+            div.onclick = () => selectPerson(person.id, type, div);
+            
+            return div;
+        }
+
+        function selectPerson(personId, type, element) {
+            if (type === 'source') {
+                // Deselect previous source
+                document.querySelectorAll('[data-type="source"]').forEach(el => {
+                    el.classList.remove('selected');
+                });
+                element.classList.add('selected');
+                selectedSource = personId;
+            } else {
+                // Deselect previous target
+                document.querySelectorAll('[data-type="target"]').forEach(el => {
+                    el.classList.remove('selected');
+                });
+                element.classList.add('selected');
+                selectedTarget = personId;
+            }
+            
+            // Enable merge button if both selected and different
+            const btn = document.getElementById('mergeExecuteBtn');
+            if (selectedSource && selectedTarget && selectedSource !== selectedTarget) {
+                btn.disabled = false;
+            } else {
+                btn.disabled = true;
+            }
+        }
+
+        function executeMerge() {
+            if (!selectedSource || !selectedTarget) {
+                alert('Please select both persons to merge');
+                return;
+            }
+            
+            if (selectedSource === selectedTarget) {
+                alert('Cannot merge a person with itself');
+                return;
+            }
+            
+            if (!confirm(`Are you sure you want to merge ${selectedSource} into ${selectedTarget}?\n\n${selectedSource} will be deleted and all data moved to ${selectedTarget}.`)) {
+                return;
+            }
+            
+            const btn = document.getElementById('mergeExecuteBtn');
+            btn.disabled = true;
+            btn.textContent = 'Merging...';
+            
+            fetch('/api/merge', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    source_id: selectedSource,
+                    target_id: selectedTarget
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    alert(`Success! Merged ${selectedSource} into ${selectedTarget}\n\nMoved: ${data.moved_images} images\nTotal encodings: ${data.total_encodings}\nTotal detections: ${data.total_detections}`);
+                    location.reload();
+                } else {
+                    alert('Error: ' + (data.error || 'Unknown error'));
+                    btn.disabled = false;
+                    btn.textContent = 'Merge Persons';
+                }
+            })
+            .catch(error => {
+                alert('Error: ' + error);
+                btn.disabled = false;
+                btn.textContent = 'Merge Persons';
+            });
+        }
+
+        function loadChart(personId, hours, button) {
+            // Update button states
+            const buttons = button.parentElement.querySelectorAll('.chart-btn');
+            buttons.forEach(btn => btn.classList.remove('active'));
+            button.classList.add('active');
+
+            // Fetch data
+            fetch(`/api/detections/${personId}?hours=${hours}`)
+                .then(response => response.json())
+                .then(data => {
+                    updateChart(personId, data, hours);
+                });
+        }
+
+        function updateChart(personId, data, hours) {
+            const ctx = document.getElementById(`chart-${personId}`).getContext('2d');
+            
+            // Destroy existing chart
+            if (charts[personId]) {
+                charts[personId].destroy();
+            }
+
+            // Prepare data with appropriate time formatting
+            const labels = data.map(d => {
+                const date = new Date(d.time);
+                
+                // For 7 days, show date + time
+                if (hours >= 168) {
+                    return date.toLocaleDateString('en-US', { 
+                        month: 'short', 
+                        day: 'numeric',
+                        hour: '2-digit',
+                        minute: '2-digit'
+                    });
+                }
+                // For 24 hours, show date + time
+                else if (hours >= 24) {
+                    return date.toLocaleDateString('en-US', { 
+                        month: 'short', 
+                        day: 'numeric',
+                        hour: '2-digit',
+                        minute: '2-digit'
+                    });
+                }
+                // For shorter periods, just show time
+                else {
+                    return date.toLocaleTimeString('en-US', {
+                        hour: '2-digit',
+                        minute: '2-digit'
+                    });
+                }
+            });
+            
+            const counts = data.map(d => d.count);
+
+            // Create chart
+            charts[personId] = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Detections per 30s',
+                        data: counts,
+                        borderColor: '#667eea',
+                        backgroundColor: 'rgba(102, 126, 234, 0.1)',
+                        borderWidth: 2,
+                        fill: true,
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: {
+                        legend: {
+                            display: true,
+                            position: 'top'
+                        },
+                        title: {
+                            display: true,
+                            text: `Detection Frequency (Last ${hours}h)`
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                stepSize: 1
+                            },
+                            title: {
+                                display: true,
+                                text: 'Detection Count'
+                            }
+                        },
+                        x: {
+                            title: {
+                                display: true,
+                                text: hours >= 24 ? 'Date & Time' : 'Time'
+                            },
+                            ticks: {
+                                maxRotation: 45,
+                                minRotation: 45,
+                                autoSkip: true,
+                                maxTicksLimit: hours >= 168 ? 20 : (hours >= 24 ? 15 : 10)
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Load initial charts (1 hour by default)
+        document.addEventListener('DOMContentLoaded', () => {
+            {% for person in persons %}
+            loadChart('{{ person.id }}', 1, document.querySelector(`#chart-{{ person.id }}`).previousElementSibling.querySelector('.chart-btn'));
+            {% endfor %}
+        });
+    </script>
+</body>
+</html>
